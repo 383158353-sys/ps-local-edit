@@ -1,4 +1,6 @@
 // Native UXP textarea keeps Photoshop keyboard focus out of embedded WebViews.
+// Cap the prompt box so long prompts scroll inside it and the panel keeps room for results.
+const PROMPT_MAX_HEIGHT=200;
 class PromptEditor {
   constructor({node,expandButton,container,clipboard,onChange,onImage,onNotice,context=()=>null,readImageClipboard}) {
     Object.assign(this,{node,expandButton,container,clipboard,onChange,onImage,onNotice,context,readImageClipboard});
@@ -53,7 +55,7 @@ class PromptEditor {
     this.node.style.height='56px';
     const estimatedLines=String(this.node.value||'').split('\n').reduce((count,line)=>count+Math.max(1,Math.ceil(line.length/32)),0);
     const measured=Number(this.node.scrollHeight)||estimatedLines*18+42;
-    this.node.style.height=Math.min(320,Math.max(56,measured))+'px';
+    this.node.style.height=Math.min(PROMPT_MAX_HEIGHT,Math.max(56,measured))+'px';
   }
   clipboardImage(event){
     const clipboard=event?.clipboardData;if(!clipboard)return null;
