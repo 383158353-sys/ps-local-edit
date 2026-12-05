@@ -52,6 +52,11 @@ function droppedImagePath(value) {
   if (!/^[A-Za-z]:\\/.test(native) && !native.startsWith('\\\\')) return '';
   return native;
 }
+// Dropped files may be up to 40MB, matching readDroppedFile and drop-overlay.ps1.
+// Base64 grows bytes by 4/3, plus the data: prefix.
+const MAX_DROP_FILE_BYTES = 40 * 1024 * 1024;
+const MAX_DROP_DATA_URL_CHARS = Math.ceil(MAX_DROP_FILE_BYTES / 3) * 4 + 64;
+const MAX_DROP_UPLOAD_CHARS = 5 * MAX_DROP_DATA_URL_CHARS + 64 * 1024;
 function imageDataUrl(filePath, bytes) {
   const ext = path.win32.extname(filePath).toLowerCase();
   const mime = ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.webp' ? 'image/webp' : 'image/png';
@@ -270,8 +275,8 @@ function createVoiceServer({ spawnWorker = worker, clipboardReader = readClipboa
     if(url.pathname==='/drop/upload'&&request.method==='POST'){
       const session=dropSessions.get(url.searchParams.get('id'));
       if(!session||Date.now()-session.createdAt>180000)return reply(404,{message:'拖入窗口已过期，请重新打开。'});
-      let body='';request.setEncoding('utf8');request.on('data',chunk=>{body+=chunk;if(body.length>72*1024*1024)request.destroy();});
-      request.on('end',()=>{try{const value=JSON.parse(body),refs=value.references;if(!Array.isArray(refs)||refs.length<1||refs.length>5)throw Error('图片数量无效。');for(const ref of refs){if(typeof ref.name!=='string'||typeof ref.data!=='string'||ref.data.length>14*1024*1024||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(ref.data))throw Error('图片格式或大小无效。');}session.references.push(...refs.map(ref=>({name:ref.name.slice(0,150),data:ref.data})));if(overlayState.id===url.searchParams.get('id'))idleOverlay();reply(200,{state:'received',count:refs.length});}catch(error){reply(400,{message:error.message||'图片无效。'});}});return;
+      let body='';request.setEncoding('utf8');request.on('data',chunk=>{body+=chunk;if(body.length>MAX_DROP_UPLOAD_CHARS)request.destroy();});
+      request.on('end',()=>{try{const value=JSON.parse(body),refs=value.references;if(!Array.isArray(refs)||refs.length<1||refs.length>5)throw Error('图片数量无效。');for(const ref of refs){if(typeof ref.name!=='string'||typeof ref.data!=='string'||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(ref.data))throw Error('只支持 PNG、JPG、WebP 图片。');if(ref.data.length>MAX_DROP_DATA_URL_CHARS)throw Error('每张图片不超过 40MB。');}session.references.push(...refs.map(ref=>({name:ref.name.slice(0,150),data:ref.data})));if(overlayState.id===url.searchParams.get('id'))idleOverlay();reply(200,{state:'received',count:refs.length});}catch(error){reply(400,{message:error.message||'图片无效。'});}});return;
     }
     if(url.pathname==='/drop/poll'&&request.method==='GET'){
       const session=dropSessions.get(url.searchParams.get('id'));
