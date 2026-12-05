@@ -8,19 +8,23 @@ async function withServer(run){
   try{await run(call);}finally{server.closeAllConnections?.();await new Promise(resolve=>server.close(resolve));}
 }
 const dataUrl=(bytes,mime='image/png')=>'data:'+mime+';base64,'+Buffer.alloc(bytes,7).toString('base64');
-test('a dropped image larger than 10MB but under 40MB is accepted',async()=>{
+test('a dropped image of 60MB (well over the old 10MB cap) is accepted',async()=>{
   await withServer(async call=>{
     const {id}=await (await call('/drop/open')).json();
-    const res=await call('/drop/upload?id='+id,{references:[{name:'big.png',data:dataUrl(18*1024*1024)}]});
+    const res=await call('/drop/upload?id='+id,{references:[{name:'big.png',data:dataUrl(60*1024*1024)}]});
     assert.equal(res.status,200,JSON.stringify(await res.clone().json()));
   });
 });
 test('oversized and unsupported images get a specific reason',async()=>{
   await withServer(async call=>{
     const {id}=await (await call('/drop/open')).json();
-    let res=await call('/drop/upload?id='+id,{references:[{name:'huge.png',data:dataUrl(41*1024*1024)}]});
-    assert.equal(res.status,400);assert.equal((await res.json()).message,'每张图片不超过 40MB。');
+    let res=await call('/drop/upload?id='+id,{references:[{name:'huge.png',data:dataUrl(101*1024*1024)}]});
+    assert.equal(res.status,400);assert.equal((await res.json()).message,'每张图片不超过 100MB。');
     res=await call('/drop/upload?id='+id,{references:[{name:'a.gif',data:dataUrl(10,'image/gif')}]});
     assert.equal(res.status,400);assert.equal((await res.json()).message,'只支持 PNG、JPG、WebP 图片。');
   });
+});
+test('every drop and pick path uses the same 100MB limit',()=>{
+  const fs=require('node:fs');
+  for(const file of ['scripts/drop-overlay.ps1','scripts/drop-window.ps1'])assert.match(fs.readFileSync(file,'utf8'),/Length -gt 100MB\)\s*\{\s*throw '每张图片不超过 100MB。'/);
 });
