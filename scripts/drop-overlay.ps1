@@ -220,7 +220,7 @@ function Send-References($refs) {
 }
 function Reference-FromFile([string]$file) {
   $info = [System.IO.FileInfo]::new($file)
-  if ($info.Length -gt 40MB) { throw '每张图片不超过 40MB。' }
+  if ($info.Length -gt 100MB) { throw '每张图片不超过 100MB。' }
   $mime = switch ($info.Extension.ToLowerInvariant()) { '.jpg' { 'image/jpeg' } '.jpeg' { 'image/jpeg' } '.webp' { 'image/webp' } default { 'image/png' } }
   return @{ name = $info.Name; data = ('data:' + $mime + ';base64,' + [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($info.FullName))) }
 }
