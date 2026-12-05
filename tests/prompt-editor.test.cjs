@@ -49,7 +49,7 @@ test('prompt height follows its content and stops growing after the limit',()=>{
   Object.defineProperty(h.input,'scrollHeight',{get(){return this.value.length>500?600:this.value.length>50?148:56;}});
   h.editor.resize();assert.equal(h.input.style.height,'56px');
   h.input.value='文字'.repeat(30);h.editor.changed();assert.equal(h.input.style.height,'148px');
-  h.input.value='文字'.repeat(300);h.editor.changed();assert.equal(h.input.style.height,'320px');
+  h.input.value='文字'.repeat(300);h.editor.changed();assert.equal(h.input.style.height,'200px');
 });
 
 function pasteThatAlsoInsertsNatively(text){
