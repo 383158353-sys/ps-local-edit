@@ -1,5 +1,9 @@
 # Photoshop 局部 AI 改图插件
 
+> - **用途**：Photoshop 局部 AI 改图插件。
+> - **分层**：软件（全部仓库分工见 personal-hub 的项目总览）
+> - **关联**：安装包（.ccx）发在 [Releases](https://github.com/383158353-sys/ps-local-edit/releases)，不再提交进仓库；与 cine-prompt 可分别使用、按需联动。
+> - **更新方式**：在分支上改，PR 合并到 main；协作规则见 [AGENTS.md](AGENTS.md)。
 
 > **另一台电脑安装**：见 [INSTALL-其他电脑.md](INSTALL-其他电脑.md)。也可直接装影词魔方桌面包（会带上本插件）：https://github.com/383158353-sys/cine-prompt/releases
 
